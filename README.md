@@ -99,3 +99,4 @@ pnpm --filter @annotinder/server keys create --email a@uni.nl --label "R tests" 
 ANNOTINDER_TEST_SERVER=http://localhost:8787 ANNOTINDER_TEST_KEY=atk_... \
   Rscript -e 'devtools::test()'
 ```
+

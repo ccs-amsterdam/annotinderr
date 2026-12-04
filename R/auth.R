@@ -104,10 +104,6 @@ use_key <- function(server, key, what, expires = NULL) {
   invisible(account)
 }
 
-# A new key through the browser: OAuth 2.1 with PKCE, this R session a
-# public client registered on the fly (RFC 7591), the researcher API the
-# resource (RFC 8707). The key is the access token; there are no refresh
-# tokens. See the server's docs/api/mcp.md.
 oauth_login <- function(server, scopes, redirect_uri = "http://localhost:1410/") {
   resp <- httr2::request(server) |>
     httr2::req_url_path("/.well-known/oauth-authorization-server") |>
@@ -122,18 +118,8 @@ oauth_login <- function(server, scopes, redirect_uri = "http://localhost:1410/")
     ), class = "annotinder_no_oauth")
   }
   meta <- httr2::resp_body_json(resp)
-  reg <- httr2::request(meta$registration_endpoint) |>
-    httr2::req_body_json(list(
-      client_name = "AnnoTinder R package",
-      client_uri = "https://github.com/ccs-amsterdam/annotinder-r",
-      redirect_uris = list(redirect_uri),
-      token_endpoint_auth_method = "none",
-      grant_types = list("authorization_code"),
-      response_types = list("code")
-    )) |>
-    httr2::req_perform() |>
-    httr2::resp_body_json()
-  client <- httr2::oauth_client(id = reg$client_id, token_url = meta$token_endpoint, name = "annotinder")
+  
+  client <- httr2::oauth_client(id = "annotinder-r", token_url = meta$token_endpoint, name = "annotinder")
   resource <- paste0(server, "/api")
   at_inform("Log in to AnnoTinder in your browser, and allow this R package there.")
   httr2::oauth_flow_auth_code(

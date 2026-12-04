@@ -5,6 +5,9 @@
 # Session Data files
 .RData
 
+# RProject files
+/*.Rproj
+
 # User-specific files
 .Ruserdata
 
@@ -19,6 +22,7 @@
 
 # RStudio files
 .Rproj.user/
+
 
 # produced vignettes
 vignettes/*.html
