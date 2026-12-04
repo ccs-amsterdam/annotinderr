@@ -15,15 +15,17 @@ The new client is on the `api-client` branch for now; `main` still has the clien
 
 ## Logging in
 
-Make a personal API key (`atk_...`) in the AnnoTinder web interface, then:
-
 ```r
 library(annotinder)
-annotinder_login("https://annotinder.example.org")  # asks for the key
+annotinder_login("https://annotinder.example.org")
 list_studies()
 ```
 
-`annotinder_login()` sets the environment variables `ANNOTINDER_SERVER` and `ANNOTINDER_KEY`. For scripts, you can also set them in `.Renviron`.
+The first time, this opens your browser: log in to AnnoTinder and allow the R package (you choose its scopes, which studies it may use, and for how long, 30 or 90 days). The key it gets is saved in your R configuration folder, readable only by you, so later logins don't need the browser until it expires. It shows in your key list in AnnoTinder, where you can revoke it; `annotinder_logout()` forgets the saved key.
+
+For scripts and CI, make a key by hand in AnnoTinder (your account page) and set `ANNOTINDER_SERVER` and `ANNOTINDER_KEY`, e.g. in `.Renviron`, or give it as `annotinder_login(server, key = "atk_...")`.
+
+Errors from the server become R conditions with classes `annotinder_error_<code>`, `annotinder_http_<status>` and `annotinder_error`, so you can handle them with `tryCatch()`.
 
 ## Usage
 
@@ -69,8 +71,6 @@ upload_design(study$id, d, note = "first version")
 deploy(study$id)  # checks and deploys the latest design version
 list_links(study$id)
 ```
-
-Errors from the server become R conditions with classes `annotinder_error_<code>`, `annotinder_http_<status>` and `annotinder_error`, so you can handle them with `tryCatch()`.
 
 ## Development
 

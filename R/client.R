@@ -1,36 +1,3 @@
-#' Log in to an AnnoTinder server
-#'
-#' Stores the server URL and a personal API key (`atk_...`) in the
-#' environment variables `ANNOTINDER_SERVER` and `ANNOTINDER_KEY`, which all
-#' other functions use, and checks them by asking the server who the key
-#' belongs to. To log in without calling this function (e.g. in scripts or
-#' CI), set those variables in `.Renviron`.
-#'
-#' Make an API key in the AnnoTinder web interface (your account page), or on
-#' a server without login with the server's `keys` command.
-#'
-#' @param server The server's URL, e.g. `"https://annotinder.example.org"`
-#'   (without `/api`).
-#' @param key The API key. If `NULL`, it is asked for interactively.
-#'
-#' @return The account the key belongs to (a list, see [me()]), invisibly.
-#' @export
-annotinder_login <- function(server, key = NULL) {
-  server <- sub("/+$", "", server)
-  server <- sub("/api$", "", server)
-  if (is.null(key)) {
-    if (!interactive()) {
-      cli::cli_abort("No {.arg key} given, and not in an interactive session to ask for it.")
-    }
-    key <- readline("AnnoTinder API key: ")
-  }
-  key <- trimws(key)
-  Sys.setenv(ANNOTINDER_SERVER = server, ANNOTINDER_KEY = key)
-  account <- me()
-  at_inform("Logged in to {.url {server}} as {.strong {account$email}} ({account$role}).")
-  invisible(account)
-}
-
 #' The account the API key belongs to
 #'
 #' @return A list with (among others) `email`, `name`, `role`, `limits` and
@@ -57,6 +24,8 @@ at_inform <- function(message, .envir = parent.frame()) {
 at_credentials <- function() {
   server <- Sys.getenv("ANNOTINDER_SERVER")
   key <- Sys.getenv("ANNOTINDER_KEY")
+  # A server without a key: the key annotinder_login() saved for it, if any
+  if (server != "" && key == "") key <- cached_key(normalize_server(server))$key %||% ""
   if (server == "" || key == "") {
     cli::cli_abort(c(
       "Not logged in to an AnnoTinder server.",

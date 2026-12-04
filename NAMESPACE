@@ -2,6 +2,7 @@
 
 S3method(print,annotinder_design)
 export(annotinder_login)
+export(annotinder_logout)
 export(create_study)
 export(deploy)
 export(design)
