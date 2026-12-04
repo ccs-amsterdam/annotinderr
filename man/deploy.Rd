@@ -4,7 +4,7 @@
 \alias{deploy}
 \title{Deploy a study}
 \usage{
-deploy(study, version = NULL, units = TRUE, confirm_links = FALSE)
+deploy(study, version = NULL, units = TRUE, mode = c("yes", "check", "force"))
 }
 \arguments{
 \item{study}{The study's id.}
@@ -14,12 +14,32 @@ deploy(study, version = NULL, units = TRUE, confirm_links = FALSE)
 \item{units}{Deploy the draft units and sets too (the first deploy always
 does).}
 
-\item{confirm_links}{Confirm deploying although it makes many links.}
+\item{mode}{What to do after the check:
+\itemize{
+\item \code{"yes"} (default): deploy if the check found no warnings; else stop
+with the warnings, deploying nothing;
+\item \code{"check"}: only show what the check found;
+\item \code{"force"}: deploy despite warnings (errors still keep it from being
+deployed). This also confirms deploying a design that makes many
+links.
+}}
 }
 \value{
-The deployment, as a list, invisibly.
+The deployment as a list (for \code{"check"}: what the check found),
+invisibly. When deploying, errors from the check are conditions of
+class \code{annotinder_deploy_errors}, and warnings that stop a deploy of
+class \code{annotinder_deploy_warnings}; both have the check's result as
+\code{plan}.
 }
 \description{
 Makes a design version (by default the latest) what coders get, with the
 draft units and sets. Deploying makes the coders' links (\code{\link[=list_links]{list_links()}}).
+}
+\details{
+A deploy is checked first, without deploying anything: the check says
+what the deploy would do, and finds errors (which keep it from being
+deployed) and warnings (things to know first, e.g. units no coder gets,
+or finished codings that reopen because a loop gained questions).
+
+Deploying a paused study resumes it.
 }

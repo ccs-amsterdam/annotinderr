@@ -53,7 +53,8 @@ test_that("create_study makes a deployed study with a link per coder", {
     title = "R test job"
   )
   name <- paste("annotinder-r job", format(Sys.time(), "%Y%m%d-%H%M%OS3"))
-  study <- suppressMessages(create_study(name, units, d, coders = c("anna", "bob")))
+  expect_message(create_study(name, units, d, coders = c("anna", "bob")), "nothing was deployed")
+  study <- suppressMessages(create_study(name, units, d, coders = c("anna", "bob"), deploy = "yes"))
   expect_equal(study$coderKind, "expert")
 
   expect_equal(sort(list_units(study$id)$externalId), units$id)

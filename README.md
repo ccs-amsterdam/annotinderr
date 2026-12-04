@@ -48,12 +48,15 @@ d <- design(
 d  # prints an overview of the design
 ```
 
-`create_study()` creates the study with its units, design and coders in one go, deploys it, and prints a link for each coder:
+`create_study()` creates the study with its units, design and coders in one go, as a draft. It then checks deploying it: what would happen, and any errors or warnings (e.g. units no coder gets). If all is well, deploy it, and get a link for each coder:
 
 ```r
 study <- create_study("headlines", units, d, coders = c("anna", "bob"))
-list_links(study$id)  # the links again
+deploy(study$id)
+list_links(study$id)
 ```
+
+`deploy()` checks again, and deploys only if there are no warnings; with `mode = "force"` it deploys despite them. To create and deploy in one go, use `create_study(..., deploy = "yes")` (or `"force"`).
 
 Leave out `coders` to have a crowd code, with one link for anyone.
 
@@ -63,7 +66,7 @@ You can also build a study step by step, e.g. to change its design later. Each `
 study <- create_study("headlines")
 upload_units(study$id, units)
 upload_design(study$id, d, note = "first version")
-deploy(study$id)  # deploys the latest design version
+deploy(study$id)  # checks and deploys the latest design version
 list_links(study$id)
 ```
 

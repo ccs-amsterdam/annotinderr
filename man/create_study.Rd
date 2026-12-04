@@ -10,7 +10,7 @@ create_study(
   design = NULL,
   coders = NULL,
   id_col = "id",
-  deploy = !is.null(design)
+  deploy = c("check", "no", "yes", "force")
 )
 }
 \arguments{
@@ -31,8 +31,18 @@ a crowd codes, with one link for anyone.}
 
 \item{id_col}{The column of \code{units} with the units' ids.}
 
-\item{deploy}{Deploy the study at once. Default: if it has a design.
-\code{FALSE}: a draft, e.g. to check in the web interface first.}
+\item{deploy}{Whether to deploy a study with a design (see \code{\link[=deploy]{deploy()}}):
+\itemize{
+\item \code{"check"} (default): create it as a draft, check deploying it, and
+show what the check found; call \code{\link[=deploy]{deploy()}} to go ahead;
+\item \code{"no"} (or \code{FALSE}): create it as a draft, without checking;
+\item \code{"yes"} (or \code{TRUE}): deploy it if the check finds no warnings; else
+it stays a draft and the warnings are an error;
+\item \code{"force"}: deploy it despite warnings.
+}
+
+Errors from the check always keep it from being deployed; the study is
+created anyway.}
 }
 \value{
 The new study (a list with its \code{id}), invisibly. Get its links
@@ -40,9 +50,9 @@ with \code{\link[=list_links]{list_links()}}.
 }
 \description{
 Creates a study: an empty one from just a name, or a complete one with
-its units, design and coders, in one go (all or nothing). A study with a
-design is deployed right away, so coders can start: their links are
-printed.
+its units, design and coders, in one go (all or nothing). It is created
+as a draft; a study with a design is then checked for deploying, and
+deployed if \code{deploy} says so. Deployed, the coders' links are printed.
 }
 \details{
 An empty study can be filled step by step with \code{\link[=upload_units]{upload_units()}},
@@ -57,11 +67,15 @@ study's owner and \code{ADMIN}.
 # An empty study
 create_study("my study")
 
-# A complete study, deployed
+# A complete study, checked but not deployed yet
 units <- data.frame(id = c("a", "b"), text = c("Good news!", "Bad news..."))
 d <- design(unit_loop(
   question("sentiment", "Is this good or bad news?", options = c("good", "bad"))
 ))
-create_study("sentiment", units, d, coders = c("anna", "bob"))
+study <- create_study("sentiment", units, d, coders = c("anna", "bob"))
+deploy(study$id)
+
+# Or deployed at once, if the check finds no warnings
+create_study("sentiment", units, d, coders = c("anna", "bob"), deploy = "yes")
 }
 }

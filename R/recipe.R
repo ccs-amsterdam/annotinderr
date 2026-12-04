@@ -1,9 +1,9 @@
 #' Create a study
 #'
 #' Creates a study: an empty one from just a name, or a complete one with
-#' its units, design and coders, in one go (all or nothing). A study with a
-#' design is deployed right away, so coders can start: their links are
-#' printed.
+#' its units, design and coders, in one go (all or nothing). It is created
+#' as a draft; a study with a design is then checked for deploying, and
+#' deployed if `deploy` says so. Deployed, the coders' links are printed.
 #'
 #' An empty study can be filled step by step with [upload_units()],
 #' [upload_design()] and [deploy()].
@@ -24,8 +24,16 @@
 #'   `units` has no `coder_set` column, every coder codes every unit. `NULL`:
 #'   a crowd codes, with one link for anyone.
 #' @param id_col The column of `units` with the units' ids.
-#' @param deploy Deploy the study at once. Default: if it has a design.
-#'   `FALSE`: a draft, e.g. to check in the web interface first.
+#' @param deploy Whether to deploy a study with a design (see [deploy()]):
+#'   * `"check"` (default): create it as a draft, check deploying it, and
+#'     show what the check found; call [deploy()] to go ahead;
+#'   * `"no"` (or `FALSE`): create it as a draft, without checking;
+#'   * `"yes"` (or `TRUE`): deploy it if the check finds no warnings; else
+#'     it stays a draft and the warnings are an error;
+#'   * `"force"`: deploy it despite warnings.
+#'
+#'   Errors from the check always keep it from being deployed; the study is
+#'   created anyway.
 #' @return The new study (a list with its `id`), invisibly. Get its links
 #'   with [list_links()].
 #' @examples
@@ -33,28 +41,36 @@
 #' # An empty study
 #' create_study("my study")
 #'
-#' # A complete study, deployed
+#' # A complete study, checked but not deployed yet
 #' units <- data.frame(id = c("a", "b"), text = c("Good news!", "Bad news..."))
 #' d <- design(unit_loop(
 #'   question("sentiment", "Is this good or bad news?", options = c("good", "bad"))
 #' ))
-#' create_study("sentiment", units, d, coders = c("anna", "bob"))
+#' study <- create_study("sentiment", units, d, coders = c("anna", "bob"))
+#' deploy(study$id)
+#'
+#' # Or deployed at once, if the check finds no warnings
+#' create_study("sentiment", units, d, coders = c("anna", "bob"), deploy = "yes")
 #' }
 #' @export
 create_study <- function(name, units = NULL, design = NULL, coders = NULL, id_col = "id",
-                         deploy = !is.null(design)) {
-  if (deploy && is.null(design)) cli::cli_abort("A study without a design can't be deployed.")
+                         deploy = c("check", "no", "yes", "force")) {
+  if (isTRUE(deploy)) deploy <- "yes"
+  if (isFALSE(deploy)) deploy <- "no"
+  deploy <- match.arg(deploy)
+  if (deploy %in% c("yes", "force") && is.null(design)) cli::cli_abort("A study without a design can't be deployed.")
+  if (is.null(design)) deploy <- "no"
   if (is.null(units) && is.null(design) && is.null(coders)) {
     study <- at_perform(at_request("study", body = list(name = name)))
     at_inform("Created study {.val {study$name}} (id {study$id}).")
     return(invisible(study))
   }
-  recipe <- study_recipe(name, units, design, coders, id_col, deploy)
+  recipe <- study_recipe(name, units, design, coders, id_col)
   study <- at_perform(at_request(c("study", "from-recipe"), body = recipe))
   n_units <- length(recipe$units)
-  state <- if (deploy) "deployed" else "not deployed yet"
-  at_inform("Created study {.val {study$name}} (id {study$id}) with {n_units} unit{?s}, {state}.")
-  if (deploy) {
+  at_inform("Created study {.val {study$name}} (id {study$id}) with {n_units} unit{?s}, as a draft.")
+  if (deploy != "no") deploy(study$id, mode = deploy)
+  if (deploy %in% c("yes", "force")) {
     links <- list_links(study$id)
     if (nrow(links) > 0) {
       lines <- ifelse(is.na(links$coder), links$url, paste0(links$coder, ": ", links$url))
@@ -65,9 +81,10 @@ create_study <- function(name, units = NULL, design = NULL, coders = NULL, id_co
 }
 
 # The recipe for POST /study/from-recipe
-study_recipe <- function(name, units = NULL, design = NULL, coders = NULL, id_col = "id", deploy = TRUE) {
+# It is always a draft: create_study() deploys it with deploy(), which checks first.
+study_recipe <- function(name, units = NULL, design = NULL, coders = NULL, id_col = "id") {
   body <- if (is.null(design)) list(items = list()) else as_design_body(design)
-  recipe <- list(name = name, deploy = deploy)
+  recipe <- list(name = name, deploy = FALSE)
 
   if (!is.null(units)) {
     records <- units_to_records(units, id_col)

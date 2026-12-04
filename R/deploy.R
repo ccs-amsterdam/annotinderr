@@ -48,23 +48,87 @@ get_design <- function(study, version) {
 #' Makes a design version (by default the latest) what coders get, with the
 #' draft units and sets. Deploying makes the coders' links ([list_links()]).
 #'
+#' A deploy is checked first, without deploying anything: the check says
+#' what the deploy would do, and finds errors (which keep it from being
+#' deployed) and warnings (things to know first, e.g. units no coder gets,
+#' or finished codings that reopen because a loop gained questions).
+#'
+#' Deploying a paused study resumes it.
+#'
 #' @param study The study's id.
 #' @param version The design version's id. `NULL`: the latest.
 #' @param units Deploy the draft units and sets too (the first deploy always
 #'   does).
-#' @param confirm_links Confirm deploying although it makes many links.
-#' @return The deployment, as a list, invisibly.
+#' @param mode What to do after the check:
+#'   * `"yes"` (default): deploy if the check found no warnings; else stop
+#'     with the warnings, deploying nothing;
+#'   * `"check"`: only show what the check found;
+#'   * `"force"`: deploy despite warnings (errors still keep it from being
+#'     deployed). This also confirms deploying a design that makes many
+#'     links.
+#' @return The deployment as a list (for `"check"`: what the check found),
+#'   invisibly. When deploying, errors from the check are conditions of
+#'   class `annotinder_deploy_errors`, and warnings that stop a deploy of
+#'   class `annotinder_deploy_warnings`; both have the check's result as
+#'   `plan`.
 #' @export
-deploy <- function(study, version = NULL, units = TRUE, confirm_links = FALSE) {
+deploy <- function(study, version = NULL, units = TRUE, mode = c("yes", "check", "force")) {
+  mode <- match.arg(mode)
+  given_version <- version
   if (is.null(version)) {
     versions <- list_designs(study)
     if (nrow(versions) == 0) cli::cli_abort("Study {study} has no design yet: see {.fn upload_design}.")
     version <- versions$id[nrow(versions)]
   }
   body <- list(designVersionId = version, units = units, active = TRUE)
-  if (confirm_links) body$confirmLinks <- TRUE
+  plan <- at_perform(at_request(c("study", study, "deployment", "check"), body = body))
+
+  what <- cli_escape(deploy_plan_lines(plan))
+  warnings <- cli_escape(vapply(plan$warnings, deploy_issue_text, character(1)))
+  errors <- cli_escape(vapply(plan$errors, deploy_issue_text, character(1)))
+  bullets <- function(x, bullet) stats::setNames(x, rep(bullet, length(x)))
+  again <- function(mode) {
+    args <- c(study, if (!is.null(given_version)) paste0("version = ", given_version),
+              if (!units) "units = FALSE", if (mode != "yes") paste0('mode = "', mode, '"'))
+    paste0("deploy(", paste(args, collapse = ", "), ")")
+  }
+
+  if (length(errors) && mode == "check") {
+    at_inform(c(
+      "Checked deploying design version {version} of study {study}: it can't be deployed.",
+      bullets(errors, "x"), bullets(warnings, "!"), i = "Fix the errors first."
+    ))
+    return(invisible(plan))
+  }
+  if (length(errors)) {
+    cli::cli_abort(
+      c("Design version {version} of study {study} can't be deployed:", bullets(errors, "x"), bullets(warnings, "!")),
+      class = "annotinder_deploy_errors", plan = plan
+    )
+  }
+  if (mode == "check") {
+    hint <- if (length(warnings)) {
+      paste0("To deploy despite the warnings, call {.code ", again("force"), "}.")
+    } else {
+      paste0("To deploy, call {.code ", again("yes"), "}.")
+    }
+    at_inform(c(
+      "Checked deploying design version {version} of study {study}; nothing was deployed.",
+      bullets(what, "*"), bullets(warnings, "!"), i = hint
+    ))
+    return(invisible(plan))
+  }
+  if (mode == "yes" && length(warnings)) {
+    cli::cli_abort(c(
+      "Design version {version} of study {study} was not deployed, because of {length(warnings)} warning{?s}:",
+      bullets(warnings, "!"),
+      i = paste0("To deploy anyway, call {.code ", again("force"), "}.")
+    ), class = "annotinder_deploy_warnings", plan = plan)
+  }
+
+  body$confirm <- plan$token
   deployment <- at_perform(at_request(c("study", study, "deployment"), body = body, method = "PUT"))
-  at_inform("Deployed design version {version} of study {study}.")
+  at_inform(c("Deployed design version {version} of study {study}.", bullets(what, "*"), bullets(warnings, "!")))
   invisible(deployment)
 }
 

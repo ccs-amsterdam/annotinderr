@@ -51,7 +51,7 @@ test_that("a study without coders is for a crowd; expert coders need coders", {
 })
 
 test_that("a study with units but no design is a draft without invitation", {
-  r <- annotinder:::study_recipe("units only", data.frame(id = "u1", text = "x"), deploy = FALSE)
+  r <- annotinder:::study_recipe("units only", data.frame(id = "u1", text = "x"))
   expect_equal(to_json(r$design), '{"items":[]}')
   expect_false(r$deploy)
 })
@@ -65,4 +65,5 @@ test_that("create_study with only a name makes an empty study; without design no
   expect_message(s <- create_study("empty"), "Created study")
   expect_equal(s$id, 3)
   expect_error(create_study("x", units = data.frame(id = "u1", text = "x"), deploy = TRUE), "without a design")
+  expect_error(create_study("x", units = data.frame(id = "u1", text = "x"), deploy = "force"), "without a design")
 })
