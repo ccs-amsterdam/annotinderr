@@ -71,6 +71,8 @@ create_study <- function(name, units = NULL, design = NULL, coders = NULL, id_co
   at_inform("Created study {.val {study$name}} (id {study$id}) with {n_units} unit{?s}, as a draft.")
   if (deploy != "no") deploy(study$id, mode = deploy)
   if (deploy %in% c("yes", "force")) {
+    # Deploying fixes who codes (coderKind): the study as it is now
+    study <- get_study(study$id)
     links <- list_links(study$id)
     if (nrow(links) > 0) {
       lines <- ifelse(is.na(links$coder), links$url, paste0(links$coder, ": ", links$url))

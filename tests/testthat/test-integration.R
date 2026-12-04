@@ -59,7 +59,9 @@ test_that("create_study makes a deployed study with a link per coder", {
 
   expect_equal(sort(list_units(study$id)$externalId), units$id)
   links <- list_links(study$id)
-  expect_equal(sort(links$coder), c("anna", "bob"))
+  # Names with a key that has coders:details, else pseudonyms
+  expect_length(links$coder, 2)
+  expect_false(any(is.na(links$coder)))
   expect_true(all(grepl("/code/.+\\?link=", links$url)))
 
   versions <- list_designs(study$id)
@@ -82,4 +84,30 @@ test_that("upload_units, upload_design and deploy for a crowd", {
   expect_true(version$valid)
   suppressMessages(deploy(study$id))
   expect_equal(nrow(list_links(study$id)), 1)
+})
+
+test_that("annotations and unit_versions download an example study's answers", {
+  skip_if_no_test_server()
+  local_test_login()
+  from_example <- function(example) {
+    annotinder:::at_perform(annotinder:::at_request(c("study", "from-example"), body = list(example = example)))
+  }
+
+  study <- from_example("swipe-sentiment")
+  a <- annotations(study$id)
+  expect_gt(nrow(a), 0)
+  v <- answer_values(a)
+  expect_true(all(v$variable == "sentiment"))
+  expect_true(all(v$value %in% c("positive", "neutral", "negative")))
+  expect_equal(annotations(study$id, after = max(a$id) - 1)$id, max(a$id))
+  expect_equal(nrow(annotations(study$id, limit = 3)), 3)
+  one <- annotations(study$id, units = "news-01")
+  expect_true(all(one$externalId == "news-01"))
+
+  u <- unit_versions(study$id)
+  expect_true(all(a$unitVersionId %in% u$id))
+
+  spans <- answer_spans(annotations(from_example("actor-spans")$id))
+  expect_gt(nrow(spans), 0)
+  expect_true("Anna de Wit" %in% spans$text)
 })

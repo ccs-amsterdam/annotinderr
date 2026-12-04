@@ -2,7 +2,7 @@
 
 An R client for the researcher API of an [AnnoTinder](https://github.com/ccs-amsterdam/annotinder) server: create studies, upload units, deploy designs and download the answers.
 
-> This is a rewrite for the new AnnoTinder API (see #5) and is in early development. Creating and deploying studies works; downloading the answers does not yet.
+> This is a rewrite for the new AnnoTinder API (see #5) and is in early development. Creating and deploying studies and downloading the answers work; agreement and other analysis helpers are still to come.
 
 ## Installation
 
@@ -71,6 +71,21 @@ upload_design(study$id, d, note = "first version")
 deploy(study$id)  # checks and deploys the latest design version
 list_links(study$id)
 ```
+
+## Downloading the answers
+
+`annotations()` downloads all answers, one row per answer. `answer_values()`, `answer_spans()` and `answer_relations()` turn them into tidy tables, by kind of question; `unit_versions()` gives the units as the coders saw them, to join on `unitVersionId`:
+
+```r
+a <- annotations(study$id)
+values <- answer_values(a)   # a row per value (or per scale item)
+spans <- answer_spans(a)     # a row per span
+
+units <- unit_versions(study$id)[c("id", "headline")]
+values <- merge(values, units, by.x = "unitVersionId", by.y = "id", all.x = TRUE)
+```
+
+To get only what is new since an earlier download, use `annotations(study$id, after = max(a$id))`. Answers a coder changed keep their row, so download everything again to be sure you have the final answers.
 
 ## Development
 
