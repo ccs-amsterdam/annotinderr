@@ -1,0 +1,98 @@
+# R CMD check (unit tests, mocked), and the integration tests against a real
+# AnnoTinder server: the published image ghcr.io/ccs-amsterdam/annotinder with
+# Postgres, no login provider, and an API key made with the server's own `keys`
+# command. Against the latest release (what researchers use) and main (API
+# changes before they are released: a failure there warns, it doesn't block).
+# Weekly as well, because the server changes in its own repository.
+name: R-CMD-check
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: R CMD check
+    runs-on: ubuntu-24.04
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          error-on: '"warning"'
+
+  integration:
+    name: Integration tests (server ${{ matrix.server }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [latest, main]
+    continue-on-error: ${{ matrix.server == 'main' }}
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      IMAGE: ghcr.io/ccs-amsterdam/annotinder:${{ matrix.server }}
+      DATABASE_URL: postgres://postgres:test@db:5432/postgres
+      # Only for this throwaway server
+      ANNOTINDER_SECRET: ci-secret-for-a-throwaway-test-server
+      ANNOTINDER_PUBLIC_URL: http://localhost:8787
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the server
+        run: |
+          docker network create annotinder
+          docker run -d --name db --network annotinder -e POSTGRES_PASSWORD=test postgres:18.7-alpine
+          for i in $(seq 1 30); do docker exec db pg_isready -U postgres -q && break; sleep 1; done
+          docker run -d --name app --network annotinder -p 8787:8787 \
+            -e DATABASE_URL -e ANNOTINDER_SECRET -e ANNOTINDER_PUBLIC_URL "$IMAGE"
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8787/api/ready >/dev/null; then
+              curl -sf http://localhost:8787/api/info; echo
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs app
+          exit 1
+
+      - name: Make an API key
+        run: |
+          key=$(docker run --rm --network annotinder -e DATABASE_URL "$IMAGE" \
+            node dist/keys.js create --email ci@example.org --label "R CI" --role researcher)
+          echo "::add-mask::$key"
+          echo "ANNOTINDER_TEST_KEY=$key" >> "$GITHUB_ENV"
+          echo "ANNOTINDER_TEST_SERVER=http://localhost:8787" >> "$GITHUB_ENV"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgload
+
+      # Fails on a skipped test too: here every integration test must run
+      - name: Run the integration tests
+        run: |
+          results <- as.data.frame(testthat::test_local(filter = "integration", stop_on_failure = FALSE))
+          print(results[c("test", "nb", "failed", "skipped", "error")])
+          if (any(results$failed > 0) || any(results$error) || any(results$skipped)) quit(status = 1)
+        shell: Rscript {0}
+
+      - name: Server log
+        if: failure()
+        run: docker logs app

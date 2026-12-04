@@ -100,3 +100,5 @@ ANNOTINDER_TEST_SERVER=http://localhost:8787 ANNOTINDER_TEST_KEY=atk_... \
   Rscript -e 'devtools::test()'
 ```
 
+
+In CI (`.github/workflows/R-CMD-check.yaml`) the integration tests run against the published server image (`ghcr.io/ccs-amsterdam/annotinder`, the latest release and `main`) with Postgres, on every push and weekly.

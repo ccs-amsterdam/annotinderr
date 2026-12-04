@@ -12,7 +12,7 @@ deploy_issue_text <- function(issue) {
       k <- length(msgs)
       paste0(
         "The design has ", plural(k, "problem"), ": fix ", if (k == 1) "it" else "them",
-        " before deploying (", paste(utils::head(msgs, 3), collapse = "; "), if (k > 3) "; …", ")."
+        " before deploying (", paste(utils::head(msgs, 3), collapse = "; "), if (k > 3) "; \u2026", ")."
       )
     },
     undeclared_fields = paste0("The design uses unit fields it doesn't declare: ", paste(unlist(p$fields), collapse = ", "), "."),
