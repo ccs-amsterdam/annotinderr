@@ -6,7 +6,7 @@
 #' printed.
 #'
 #' An empty study can be filled step by step with [upload_units()],
-#' [create_design()] and [deploy()].
+#' [upload_design()] and [deploy()].
 #'
 #' Creating a study needs the account role `researcher`, and a key with the
 #' scope `studies:create` (and `studies:deploy` to deploy). You become the

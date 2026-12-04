@@ -1,6 +1,6 @@
-#' Save a design version
+#' Upload a design version
 #'
-#' Saves a design as a new version of the study's design. It is a draft
+#' Uploads a design as a new version of the study's design. It is a draft
 #' until it is deployed ([deploy()]); a draft may have issues (the response
 #' says if it is `valid`), but only a valid design can be deployed.
 #'
@@ -10,7 +10,7 @@
 #' @param note What changed in this version.
 #' @return The design version (a list with its `id` and `valid`), invisibly.
 #' @export
-create_design <- function(study, design, note = NULL) {
+upload_design <- function(study, design, note = NULL) {
   body <- as_design_body(design)
   if (!is.null(note)) body$note <- note
   version <- at_perform(at_request(c("study", study, "design"), body = body))
@@ -58,7 +58,7 @@ get_design <- function(study, version) {
 deploy <- function(study, version = NULL, units = TRUE, confirm_links = FALSE) {
   if (is.null(version)) {
     versions <- list_designs(study)
-    if (nrow(versions) == 0) cli::cli_abort("Study {study} has no design yet: see {.fn create_design}.")
+    if (nrow(versions) == 0) cli::cli_abort("Study {study} has no design yet: see {.fn upload_design}.")
     version <- versions$id[nrow(versions)]
   }
   body <- list(designVersionId = version, units = units, active = TRUE)

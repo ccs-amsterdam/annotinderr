@@ -27,7 +27,7 @@ An \code{annotinder_design} object.
 A design says what coders see and answer: questions outside a unit loop
 (asked once, e.g. a survey before or after the coding) and \code{\link[=unit_loop]{unit_loop()}}s
 (questions asked for every unit). Make one with \code{\link[=question]{question()}} and
-\code{\link[=unit_loop]{unit_loop()}}, and use it in \code{\link[=create_study]{create_study()}} or \code{\link[=create_design]{create_design()}}.
+\code{\link[=unit_loop]{unit_loop()}}, and use it in \code{\link[=create_study]{create_study()}} or \code{\link[=upload_design]{upload_design()}}.
 }
 \details{
 Items can also be given as lists in the JSON format of the API (see the

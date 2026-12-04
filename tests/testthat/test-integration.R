@@ -66,7 +66,7 @@ test_that("create_study makes a deployed study with a link per coder", {
   expect_true(versions$valid)
 })
 
-test_that("upload_units, create_design and deploy for a crowd", {
+test_that("upload_units, upload_design and deploy for a crowd", {
   skip_if_no_test_server()
   local_test_login()
   study <- suppressMessages(create_study(paste("annotinder-r crowd", format(Sys.time(), "%Y%m%d-%H%M%OS3"))))
@@ -77,7 +77,7 @@ test_that("upload_units, create_design and deploy for a crowd", {
   expect_message(upload_units(study$id, units[1:2, ], overwrite = TRUE), "Uploaded 2 units")
 
   d <- design(unit_loop(question("ok", "OK?", type = "confirm"), layout = "$unit.text"), invite = "crowd")
-  version <- suppressMessages(create_design(study$id, d, note = "from R"))
+  version <- suppressMessages(upload_design(study$id, d, note = "from R"))
   expect_true(version$valid)
   suppressMessages(deploy(study$id))
   expect_equal(nrow(list_links(study$id)), 1)

@@ -46,7 +46,7 @@ printed.
 }
 \details{
 An empty study can be filled step by step with \code{\link[=upload_units]{upload_units()}},
-\code{\link[=create_design]{create_design()}} and \code{\link[=deploy]{deploy()}}.
+\code{\link[=upload_design]{upload_design()}} and \code{\link[=deploy]{deploy()}}.
 
 Creating a study needs the account role \code{researcher}, and a key with the
 scope \code{studies:create} (and \code{studies:deploy} to deploy). You become the

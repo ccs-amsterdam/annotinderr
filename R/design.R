@@ -3,7 +3,7 @@
 #' A design says what coders see and answer: questions outside a unit loop
 #' (asked once, e.g. a survey before or after the coding) and [unit_loop()]s
 #' (questions asked for every unit). Make one with [question()] and
-#' [unit_loop()], and use it in [create_study()] or [create_design()].
+#' [unit_loop()], and use it in [create_study()] or [upload_design()].
 #'
 #' Items can also be given as lists in the JSON format of the API (see the
 #' AnnoTinder documentation), for features that have no builder yet.
