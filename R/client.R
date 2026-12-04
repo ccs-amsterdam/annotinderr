@@ -50,7 +50,7 @@ at_request <- function(path, query = list(), body = NULL, method = NULL) {
   query <- Filter(Negate(is.null), query)
   if (length(query)) req <- httr2::req_url_query(req, !!!query, .multi = "explode")
   req <- httr2::req_auth_bearer_token(req, cred$key)
-  req <- httr2::req_user_agent(req, paste0("annotinder-r/", utils::packageVersion("annotinder")))
+  req <- httr2::req_user_agent(req, paste0("annotinderr/", utils::packageVersion("annotinderr")))
   req <- httr2::req_headers(req, Accept = "application/json")
   if (!is.null(body)) req <- httr2::req_body_json(req, body, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
   if (!is.null(method)) req <- httr2::req_method(req, method)

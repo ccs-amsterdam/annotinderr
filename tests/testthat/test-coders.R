@@ -27,7 +27,7 @@ test_that("list_coders gives names when the key may see them", {
 
 test_that("list_coders falls back to pseudonyms, telling so once", {
   local_fake_login()
-  rm(list = ls(annotinder:::the), envir = annotinder:::the)
+  rm(list = ls(annotinderr:::the), envir = annotinderr:::the)
   httr2::local_mocked_responses(mock_coders(FALSE))
   expect_message(coders <- list_coders(1), "pseudonym")
   expect_false("name" %in% names(coders))

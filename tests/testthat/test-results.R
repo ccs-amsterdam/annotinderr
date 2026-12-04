@@ -98,17 +98,17 @@ test_that("download_annotations has a row per value, per scale item, per span sl
 })
 
 test_that("span and relation columns are only there if a study has such answers", {
-  a <- annotinder:::long_annotations(annotinder:::annotations_from_rows(answers[1:4]))
+  a <- annotinderr:::long_annotations(annotinderr:::annotations_from_rows(answers[1:4]))
   expect_false(any(c("span", "text", "relation", "from") %in% names(a)))
   expect_equal(nrow(a), 5)
-  a <- annotinder:::long_annotations(annotinder:::annotations_from_rows(answers[1:5]))
+  a <- annotinderr:::long_annotations(annotinderr:::annotations_from_rows(answers[1:5]))
   expect_true("text" %in% names(a))
   expect_false("relation" %in% names(a))
 })
 
 test_that("an answer without values, spans or relations keeps one row", {
   empty <- list(row(1, "actors", list(done = TRUE, skip = FALSE, spans = list(), comment = "none here")))
-  a <- annotinder:::long_annotations(annotinder:::annotations_from_rows(empty))
+  a <- annotinderr:::long_annotations(annotinderr:::annotations_from_rows(empty))
   expect_equal(nrow(a), 1)
   expect_equal(a$comment, "none here")
   expect_true(is.na(a$value))

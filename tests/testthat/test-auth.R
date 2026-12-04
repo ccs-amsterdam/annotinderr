@@ -20,13 +20,13 @@ server <- "http://annotinder.test"
 
 test_that("saved keys are kept per server, readable only by the user, until they expire", {
   local_login_state()
-  annotinder:::cache_key(server, "atk_a", unclass(Sys.time()) + 3600)
-  annotinder:::cache_key("http://other.test", "atk_b", unclass(Sys.time()) - 10)
-  expect_equal(annotinder:::cached_key(server)$key, "atk_a")
-  expect_null(annotinder:::cached_key("http://other.test"))
-  expect_null(annotinder:::cached_key("http://none.test"))
+  annotinderr:::cache_key(server, "atk_a", unclass(Sys.time()) + 3600)
+  annotinderr:::cache_key("http://other.test", "atk_b", unclass(Sys.time()) - 10)
+  expect_equal(annotinderr:::cached_key(server)$key, "atk_a")
+  expect_null(annotinderr:::cached_key("http://other.test"))
+  expect_null(annotinderr:::cached_key("http://none.test"))
   if (.Platform$OS.type == "unix") {
-    expect_equal(format(file.mode(annotinder:::key_cache_path())), "600")
+    expect_equal(format(file.mode(annotinderr:::key_cache_path())), "600")
   }
 })
 
@@ -34,7 +34,7 @@ test_that("a given key comes first, then the environment's, then a saved one", {
   local_login_state()
   httr2::local_mocked_responses(mock_me(c("atk_given", "atk_env", "atk_saved")))
   local_mocked_bindings(oauth_login = function(...) stop("no browser in tests"))
-  annotinder:::cache_key(server, "atk_saved")
+  annotinderr:::cache_key(server, "atk_saved")
 
   expect_message(annotinder_login(server, key = "atk_given"), "the given key")
   expect_equal(Sys.getenv("ANNOTINDER_KEY"), "atk_given")
@@ -55,18 +55,18 @@ test_that("without a working key, it logs in through the browser and saves the k
     expect_equal(server, "http://annotinder.test")
     list(access_token = "atk_new", expires_at = unclass(Sys.time()) + 30 * 86400)
   })
-  annotinder:::cache_key(server, "atk_revoked")
+  annotinderr:::cache_key(server, "atk_revoked")
   msgs <- capture_messages(annotinder_login(server))
   expect_match(paste(msgs, collapse = ""), "no longer works")
   expect_match(paste(msgs, collapse = ""), "a new key, until")
-  expect_equal(annotinder:::cached_key(server)$key, "atk_new")
+  expect_equal(annotinderr:::cached_key(server)$key, "atk_new")
 
   # Later calls with only the server set use the saved key
   Sys.unsetenv("ANNOTINDER_KEY")
-  expect_equal(annotinder:::at_credentials()$key, "atk_new")
+  expect_equal(annotinderr:::at_credentials()$key, "atk_new")
 
   expect_message(annotinder_logout(), "forgot its saved key")
-  expect_null(annotinder:::cached_key(server))
+  expect_null(annotinderr:::cached_key(server))
   expect_equal(Sys.getenv("ANNOTINDER_SERVER"), "")
 })
 

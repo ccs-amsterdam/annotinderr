@@ -1,4 +1,4 @@
-Package: annotinder
+Package: annotinderr
 Type: Package
 Title: Client for the 'AnnoTinder' Researcher API
 Version: 0.2.0.9000
@@ -9,6 +9,8 @@ Authors@R: c(
 Description: Manage 'AnnoTinder' studies from R: create studies, upload
     units, deploy designs and download the coders' answers, through the
     researcher API of an 'AnnoTinder' server.
+URL: https://github.com/ccs-amsterdam/annotinderr
+BugReports: https://github.com/ccs-amsterdam/annotinderr/issues
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends:

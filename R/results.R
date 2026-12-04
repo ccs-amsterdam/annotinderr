@@ -60,7 +60,7 @@ download_annotations <- function(study, units = NULL, after = NULL, limit = NULL
 #' the list column `value`, as the server stores it. Use it for anything the
 #' long table doesn't show.
 #'
-#' @inheritParams annotations
+#' @inheritParams download_annotations
 #' @return A tibble with a row per answer: the columns of [download_annotations()]
 #'   that are about the answer, and `value` (a list column).
 #' @export
@@ -106,7 +106,7 @@ annotations_from_rows <- function(rows, retired = FALSE) {
 #'
 #' Needs a key with the scope `units:read`.
 #'
-#' @inheritParams annotations
+#' @inheritParams download_annotations
 #' @param after Only versions with an `id` above this.
 #' @param limit At most this many versions. `NULL`: all.
 #' @return A tibble with a row per unit version: `id` (join it with the

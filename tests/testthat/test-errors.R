@@ -46,6 +46,6 @@ test_that("requests carry the key and go to /api", {
 test_that("requests are retried (httr2 retries 429 and 503, honouring Retry-After)", {
   # mocked responses skip httr2's retry loop, so only the policy is checked here
   local_fake_login()
-  req <- annotinder:::at_request("me")
+  req <- annotinderr:::at_request("me")
   expect_equal(req$policies$retry_max_tries, 4)
 })

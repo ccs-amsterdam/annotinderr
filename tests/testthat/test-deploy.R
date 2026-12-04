@@ -69,7 +69,7 @@ test_that("errors keep any mode from deploying; check reports them", {
 })
 
 test_that("issue texts follow the server's", {
-  t <- annotinder:::deploy_issue_text
+  t <- annotinderr:::deploy_issue_text
   expect_equal(t(unassigned), "2 units are in no coder set and aren't test units: no coder gets them.")
   expect_equal(
     t(issue("units_unassigned", list(count = 1, by = list("condition", "part")))),

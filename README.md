@@ -1,4 +1,4 @@
-# annotinder
+# annotinderr
 
 An R client for the researcher API of an [AnnoTinder](https://github.com/ccs-amsterdam/annotinder) server: create studies, upload units, deploy designs and download the answers.
 
@@ -8,15 +8,15 @@ An R client for the researcher API of an [AnnoTinder](https://github.com/ccs-ams
 
 ```r
 # install.packages("remotes")
-remotes::install_github("ccs-amsterdam/annotinder-r@api-client")
+remotes::install_github("ccs-amsterdam/annotinderr")
 ```
 
-The new client is on the `api-client` branch for now; `main` still has the client for the old backend.
+This package was called `annotinder` while in development (in `ccs-amsterdam/annotinder-r`). That name stays with the older package, for standalone annotation from R; this one is `annotinderr`.
 
 ## Logging in
 
 ```r
-library(annotinder)
+library(annotinderr)
 annotinder_login("https://annotinder.example.org")
 list_studies()
 ```

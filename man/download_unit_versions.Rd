@@ -7,6 +7,11 @@
 download_unit_versions(study, units = NULL, after = NULL, limit = NULL)
 }
 \arguments{
+\item{study}{The study's id.}
+
+\item{units}{Only the answers on these units (your unit ids). \code{NULL}: all,
+including answers outside unit loops.}
+
 \item{after}{Only versions with an \code{id} above this.}
 
 \item{limit}{At most this many versions. \code{NULL}: all.}

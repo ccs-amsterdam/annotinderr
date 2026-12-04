@@ -1,4 +1,4 @@
 library(testthat)
-library(annotinder)
+library(annotinderr)
 
-test_check("annotinder")
+test_check("annotinderr")

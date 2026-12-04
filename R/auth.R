@@ -104,6 +104,12 @@ use_key <- function(server, key, what, expires = NULL) {
   invisible(account)
 }
 
+# A new key through the browser: OAuth 2.1 with PKCE, as the public client
+# "annotinder-r" that the server has built in (its knownClients.ts): the
+# consent page shows it as the official "annotinderr" package. That client
+# may only ask for API keys (the resource is the researcher API, RFC 8707)
+# and redirect only to this computer (loopback, any port). The key is the
+# access token; there are no refresh tokens.
 oauth_login <- function(server, scopes, redirect_uri = "http://localhost:1410/") {
   resp <- httr2::request(server) |>
     httr2::req_url_path("/.well-known/oauth-authorization-server") |>
@@ -118,8 +124,7 @@ oauth_login <- function(server, scopes, redirect_uri = "http://localhost:1410/")
     ), class = "annotinder_no_oauth")
   }
   meta <- httr2::resp_body_json(resp)
-  
-  client <- httr2::oauth_client(id = "annotinder-r", token_url = meta$token_endpoint, name = "annotinder")
+  client <- httr2::oauth_client(id = "annotinder-r", token_url = meta$token_endpoint, name = "annotinderr")
   resource <- paste0(server, "/api")
   at_inform("Log in to AnnoTinder in your browser, and allow this R package there.")
   httr2::oauth_flow_auth_code(
@@ -134,7 +139,7 @@ oauth_login <- function(server, scopes, redirect_uri = "http://localhost:1410/")
 }
 
 # Saved keys: one JSON file, by server, readable only by the user
-key_cache_path <- function() file.path(tools::R_user_dir("annotinder", "config"), "keys.json")
+key_cache_path <- function() file.path(tools::R_user_dir("annotinderr", "config"), "keys.json")
 
 read_key_cache <- function() {
   path <- key_cache_path()

@@ -12,6 +12,18 @@ download_annotations_raw(
   retired = FALSE
 )
 }
+\arguments{
+\item{study}{The study's id.}
+
+\item{units}{Only the answers on these units (your unit ids). \code{NULL}: all,
+including answers outside unit loops.}
+
+\item{after}{Only answers with an \code{id} above this.}
+
+\item{limit}{At most this many answers. \code{NULL}: all.}
+
+\item{retired}{Also answers a researcher reset, with when (\code{retiredAt}).}
+}
 \value{
 A tibble with a row per answer: the columns of \code{\link[=download_annotations]{download_annotations()}}
 that are about the answer, and \code{value} (a list column).

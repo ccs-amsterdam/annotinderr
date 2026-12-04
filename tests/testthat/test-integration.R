@@ -90,7 +90,7 @@ test_that("download_annotations and download_unit_versions get an example study'
   skip_if_no_test_server()
   local_test_login()
   from_example <- function(example) {
-    annotinder:::at_perform(annotinder:::at_request(c("study", "from-example"), body = list(example = example)))
+    annotinderr:::at_perform(annotinderr:::at_request(c("study", "from-example"), body = list(example = example)))
   }
 
   study <- from_example("swipe-sentiment")
