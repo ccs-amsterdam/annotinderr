@@ -74,18 +74,16 @@ list_links(study$id)
 
 ## Downloading the answers
 
-`annotations()` downloads all answers, one row per answer. `answer_values()`, `answer_spans()` and `answer_relations()` turn them into tidy tables, by kind of question; `unit_versions()` gives the units as the coders saw them, to join on `unitVersionId`:
+`download_annotations()` downloads all answers as one long table: a row per value (or per scale item, span or relation); `download_unit_versions()` gives the units as the coders saw them, to join on `unitVersionId`. `download_annotations_raw()` gives the answers as the server stores them, a row per answer:
 
 ```r
-a <- annotations(study$id)
-values <- answer_values(a)   # a row per value (or per scale item)
-spans <- answer_spans(a)     # a row per span
+a <- download_annotations(study$id)
 
-units <- unit_versions(study$id)[c("id", "headline")]
-values <- merge(values, units, by.x = "unitVersionId", by.y = "id", all.x = TRUE)
+units <- download_unit_versions(study$id)[c("id", "headline")]
+a <- merge(a, units, by.x = "unitVersionId", by.y = "id", all.x = TRUE)
 ```
 
-To get only what is new since an earlier download, use `annotations(study$id, after = max(a$id))`. Answers a coder changed keep their row, so download everything again to be sure you have the final answers.
+To get only what is new since an earlier download, use `download_annotations(study$id, after = max(a$id))`. Answers a coder changed keep their row, so download everything again to be sure you have the final answers.
 
 ## Development
 

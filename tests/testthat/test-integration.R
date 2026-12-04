@@ -86,7 +86,7 @@ test_that("upload_units, upload_design and deploy for a crowd", {
   expect_equal(nrow(list_links(study$id)), 1)
 })
 
-test_that("annotations and unit_versions download an example study's answers", {
+test_that("download_annotations and download_unit_versions get an example study's answers", {
   skip_if_no_test_server()
   local_test_login()
   from_example <- function(example) {
@@ -94,20 +94,20 @@ test_that("annotations and unit_versions download an example study's answers", {
   }
 
   study <- from_example("swipe-sentiment")
-  a <- annotations(study$id)
+  a <- download_annotations(study$id)
   expect_gt(nrow(a), 0)
-  v <- answer_values(a)
-  expect_true(all(v$variable == "sentiment"))
-  expect_true(all(v$value %in% c("positive", "neutral", "negative")))
-  expect_equal(annotations(study$id, after = max(a$id) - 1)$id, max(a$id))
-  expect_equal(nrow(annotations(study$id, limit = 3)), 3)
-  one <- annotations(study$id, units = "news-01")
+  expect_true(all(a$variable == "sentiment"))
+  expect_true(all(a$value %in% c("positive", "neutral", "negative")))
+  expect_equal(nrow(download_annotations_raw(study$id)), length(unique(a$id)))
+  expect_equal(download_annotations(study$id, after = max(a$id) - 1)$id, max(a$id))
+  expect_equal(nrow(download_annotations(study$id, limit = 3)), 3)
+  one <- download_annotations(study$id, units = "news-01")
   expect_true(all(one$externalId == "news-01"))
 
-  u <- unit_versions(study$id)
+  u <- download_unit_versions(study$id)
   expect_true(all(a$unitVersionId %in% u$id))
 
-  spans <- answer_spans(annotations(from_example("actor-spans")$id))
+  spans <- download_annotations(from_example("actor-spans")$id)
   expect_gt(nrow(spans), 0)
   expect_true("Anna de Wit" %in% spans$text)
 })

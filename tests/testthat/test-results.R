@@ -40,13 +40,14 @@ mock_pages <- function(rows, field = "annotations", size = 2, log = new.env()) {
   }
 }
 
-test_that("annotations pages through all answers, one row each", {
+test_that("download_annotations_raw pages through all answers, one row each", {
   local_fake_login()
   httr2::local_mocked_responses(mock_pages(answers))
-  a <- annotations(1)
+  a <- download_annotations_raw(1)
   expect_equal(a$id, 1:6)
   expect_equal(a$externalId, c("u1", "u1", "u1", NA, "u1", "u1"))
   expect_equal(a$skip, c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
+  expect_type(a$value, "list")
   expect_equal(a$firstMs[1], 1200)
   expect_true(all(is.na(a$tries)))
   expect_s3_class(a$created, "POSIXct")
@@ -57,9 +58,9 @@ test_that("after and limit give what is new, and no more than asked", {
   local_fake_login()
   log <- new.env()
   httr2::local_mocked_responses(mock_pages(answers, log = log))
-  expect_equal(annotations(1, after = 4)$id, 5:6)
+  expect_equal(download_annotations_raw(1, after = 4)$id, 5:6)
   expect_equal(log$queries[[1]]$after, "4")
-  expect_equal(annotations(1, limit = 3)$id, 1:3)
+  expect_equal(download_annotations_raw(1, limit = 3)$id, 1:3)
 })
 
 test_that("a unit filter is sent in chunks of 200 ids, each repeated", {
@@ -69,45 +70,61 @@ test_that("a unit filter is sent in chunks of 200 ids, each repeated", {
     log$urls <- c(log$urls, req$url)
     json_response(list(annotations = list(), "next" = NULL))
   })
-  a <- annotations(1, units = paste0("u", 1:250))
+  a <- download_annotations(1, units = paste0("u", 1:250))
   expect_length(log$urls, 2)
   expect_equal(lengths(regmatches(log$urls, gregexpr("units=", log$urls))), c(200, 50))
   expect_equal(nrow(a), 0)
 })
 
-test_that("answer_values has a row per value; skipped and empty answers one without", {
-  a <- annotinder:::annotations_from_rows(answers)
-  v <- answer_values(a)
-  expect_equal(v$id, c(1, 2, 2, 3, 4))
-  expect_equal(v$item, c(NA, "parliament", "press", NA, NA))
-  expect_equal(v$value, c("positive", "2", NA, NA, "42"))
-  expect_equal(v$special, c(NA, NA, "dont_know", NA, NA))
-  expect_equal(v$skip, c(FALSE, FALSE, FALSE, TRUE, FALSE))
-  expect_equal(v$unitVersionId, c(100, 100, 100, 100, NA))
+test_that("download_annotations has a row per value, per scale item, per span slice and per relation", {
+  local_fake_login()
+  httr2::local_mocked_responses(mock_pages(answers))
+  a <- download_annotations(1)
+  expect_equal(a$id, c(1, 2, 2, 3, 4, 5, 5, 5, 6))
+  expect_equal(names(a)[1:9], c("id", "externalId", "coder", "sessionId", "variable",
+                                "item", "value", "special", "comment"))
+  expect_equal(a$item, c(NA, "parliament", "press", NA, NA, NA, NA, NA, NA))
+  expect_equal(a$value, c("positive", "2", NA, NA, "42", "politician", "politician", "party", "member_of"))
+  expect_equal(a$special, c(NA, NA, "dont_know", NA, NA, NA, NA, NA, NA))
+  expect_equal(a$skip, c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE))
+  expect_equal(a$unitVersionId, c(100, 100, 100, 100, NA, 100, 100, 100, 100))
+  expect_equal(a$span, c(NA, NA, NA, NA, NA, "s1", "s1", "s2", NA))
+  expect_equal(a$slice, c(NA, NA, NA, NA, NA, 1, 2, 1, NA))
+  expect_equal(a$text, c(NA, NA, NA, NA, NA, "Rutte", "said", "VVD", NA))
+  expect_equal(a$comment, c(NA, NA, NA, NA, NA, NA, NA, "?", NA))
+  expect_equal(a[9, c("relation", "from", "to")], tibble::tibble(relation = "r1", from = "s1", to = "s2"))
+  expect_equal(a$firstMs[2:3], c(1200, 1200))
+  expect_type(a$value, "character")
 })
 
-test_that("answer_spans has a row per slice, answer_relations per relation", {
-  a <- annotinder:::annotations_from_rows(answers)
-  s <- answer_spans(a)
-  expect_equal(s$span, c("s1", "s1", "s2"))
-  expect_equal(s$slice, c(1, 2, 1))
-  expect_equal(s$text, c("Rutte", "said", "VVD"))
-  expect_equal(s$comment, c(NA, NA, "?"))
-  r <- answer_relations(a)
-  expect_equal(r[c("relation", "from", "to", "value")],
-               tibble::tibble(relation = "r1", from = "s1", to = "s2", value = "member_of"))
+test_that("span and relation columns are only there if a study has such answers", {
+  a <- annotinder:::long_annotations(annotinder:::annotations_from_rows(answers[1:4]))
+  expect_false(any(c("span", "text", "relation", "from") %in% names(a)))
+  expect_equal(nrow(a), 5)
+  a <- annotinder:::long_annotations(annotinder:::annotations_from_rows(answers[1:5]))
+  expect_true("text" %in% names(a))
+  expect_false("relation" %in% names(a))
 })
 
-test_that("no answers give empty tables with their columns", {
-  a <- annotinder:::annotations_from_rows(list())
+test_that("an answer without values, spans or relations keeps one row", {
+  empty <- list(row(1, "actors", list(done = TRUE, skip = FALSE, spans = list(), comment = "none here")))
+  a <- annotinder:::long_annotations(annotinder:::annotations_from_rows(empty))
+  expect_equal(nrow(a), 1)
+  expect_equal(a$comment, "none here")
+  expect_true(is.na(a$value))
+})
+
+test_that("no answers give an empty table with its columns", {
+  local_fake_login()
+  httr2::local_mocked_responses(mock_pages(list()))
+  a <- download_annotations(1)
   expect_equal(nrow(a), 0)
-  expect_true(all(c("id", "variable", "value") %in% names(a)))
-  expect_equal(names(answer_values(a))[7:9], c("item", "value", "special"))
-  expect_equal(nrow(answer_spans(a)), 0)
-  expect_equal(nrow(answer_relations(a)), 0)
+  expect_equal(names(a)[5:9], c("variable", "item", "value", "special", "comment"))
+  expect_true("created" %in% names(a))
+  expect_equal(nrow(download_annotations_raw(1)), 0)
 })
 
-test_that("unit_versions has the fields as columns, prefixed on a clash", {
+test_that("download_unit_versions has the fields as columns, prefixed on a clash", {
   local_fake_login()
   versions <- list(
     list(id = 100, unitId = 10, externalId = "u1", hash = "h", created = "2026-12-01T10:00:00.000Z",
@@ -116,7 +133,7 @@ test_that("unit_versions has the fields as columns, prefixed on a clash", {
          data = list(text = "VVD"))
   )
   httr2::local_mocked_responses(mock_pages(versions, field = "versions"))
-  u <- unit_versions(1)
+  u <- download_unit_versions(1)
   expect_equal(u$text, c("Rutte said", "VVD"))
   expect_equal(u$data_id, c("own id", NA))
   expect_equal(u$id, c(100, 101))
