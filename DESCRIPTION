@@ -1,0 +1,27 @@
+Package: annotinder
+Type: Package
+Title: Client for the 'AnnoTinder' Researcher API
+Version: 0.2.0.9000
+Authors@R: c(
+    person("Kasper", "Welbers", email = "kasperwelbers@gmail.com", role = c("aut", "cre")),
+    person("Wouter", "van Atteveldt", role = "aut")
+  )
+Description: Manage 'AnnoTinder' studies from R: create studies, upload
+    units, deploy designs and download the coders' answers, through the
+    researcher API of an 'AnnoTinder' server.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends:
+    R (>= 4.1.0)
+Imports:
+    cli,
+    httr2 (>= 1.0.0),
+    rlang,
+    tibble
+Suggests:
+    jsonlite,
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.2
