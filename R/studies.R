@@ -13,21 +13,6 @@ list_studies <- function(limit = NULL) {
   records_to_tibble(studies, dates = c("created", "suspendedAt"))
 }
 
-#' Create a study
-#'
-#' Needs the account role `researcher`, and a key with the scope
-#' `studies:create`. You become the study's owner and `ADMIN`.
-#'
-#' @param name The study's name (1 to 256 characters).
-#' @return The new study, as a list (invisibly). Use `study$id` to refer to
-#'   it in other functions.
-#' @export
-create_study <- function(name) {
-  study <- at_perform(at_request("study", body = list(name = name)))
-  at_inform("Created study {.val {study$name}} (id {study$id}).")
-  invisible(study)
-}
-
 #' Get a study
 #'
 #' @param study The study's id.

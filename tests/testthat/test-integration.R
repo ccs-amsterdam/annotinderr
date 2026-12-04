@@ -34,3 +34,51 @@ test_that("a wrong key gives a 401", {
   withr::local_envvar(ANNOTINDER_SERVER = Sys.getenv("ANNOTINDER_TEST_SERVER"), ANNOTINDER_KEY = "atk_wrong")
   expect_error(me(), class = "annotinder_http_401")
 })
+
+test_that("create_study makes a deployed study with a link per coder", {
+  skip_if_no_test_server()
+  local_test_login()
+  units <- data.frame(
+    id = paste0("u", 1:3),
+    headline = c("Good news", "Bad news", "Some news"),
+    n = c(1, NA, 3)
+  )
+  d <- design(
+    question("age", "How old are you?", type = "numeric", min = 0, max = 120),
+    unit_loop(
+      question("sentiment", "Is $unit.headline good or bad news?", options = c(bad = "Bad", good = "Good")),
+      question("relevant", "Is it relevant?", type = "ordinal", options = c("no", "somewhat", "yes")),
+      layout = "## $unit.headline"
+    ),
+    title = "R test job"
+  )
+  name <- paste("annotinder-r job", format(Sys.time(), "%Y%m%d-%H%M%OS3"))
+  study <- suppressMessages(create_study(name, units, d, coders = c("anna", "bob")))
+  expect_equal(study$coderKind, "expert")
+
+  expect_equal(sort(list_units(study$id)$externalId), units$id)
+  links <- list_links(study$id)
+  expect_equal(sort(links$coder), c("anna", "bob"))
+  expect_true(all(grepl("/code/.+\\?link=", links$url)))
+
+  versions <- list_designs(study$id)
+  expect_equal(nrow(versions), 1)
+  expect_true(versions$valid)
+})
+
+test_that("upload_units, create_design and deploy for a crowd", {
+  skip_if_no_test_server()
+  local_test_login()
+  study <- suppressMessages(create_study(paste("annotinder-r crowd", format(Sys.time(), "%Y%m%d-%H%M%OS3"))))
+  units <- data.frame(id = paste0("u", 1:250), text = paste("Text", 1:250))
+  expect_message(upload_units(study$id, units), "Uploaded 250 units")
+  expect_equal(nrow(list_units(study$id)), 250)
+  expect_error(suppressMessages(upload_units(study$id, units[1:2, ])), class = "annotinder_http_409")
+  expect_message(upload_units(study$id, units[1:2, ], overwrite = TRUE), "Uploaded 2 units")
+
+  d <- design(unit_loop(question("ok", "OK?", type = "confirm"), layout = "$unit.text"), invite = "crowd")
+  version <- suppressMessages(create_design(study$id, d, note = "from R"))
+  expect_true(version$valid)
+  suppressMessages(deploy(study$id))
+  expect_equal(nrow(list_links(study$id)), 1)
+})

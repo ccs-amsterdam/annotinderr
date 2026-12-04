@@ -50,7 +50,8 @@ me <- function() {
 at_inform <- function(message, .envir = parent.frame()) {
   icon <- if (cli::is_utf8_output()) "\u2263" else "="
   icon <- cli::make_ansi_style("#c1905c")(icon)
-  cli::cli_inform(paste(icon, message), .envir = .envir)
+  message[1] <- paste(icon, message[1])
+  cli::cli_inform(message, .envir = .envir)
 }
 
 at_credentials <- function() {
@@ -82,7 +83,7 @@ at_request <- function(path, query = list(), body = NULL, method = NULL) {
   req <- httr2::req_auth_bearer_token(req, cred$key)
   req <- httr2::req_user_agent(req, paste0("annotinder-r/", utils::packageVersion("annotinder")))
   req <- httr2::req_headers(req, Accept = "application/json")
-  if (!is.null(body)) req <- httr2::req_body_json(req, body, auto_unbox = TRUE, null = "null", digits = NA)
+  if (!is.null(body)) req <- httr2::req_body_json(req, body, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
   if (!is.null(method)) req <- httr2::req_method(req, method)
   # 429 (with Retry-After, which httr2 honours) and 503 are retried
   req <- httr2::req_retry(req, max_tries = 4)
